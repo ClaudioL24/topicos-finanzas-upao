@@ -621,3 +621,57 @@ def duracion(cupon: float, plazo: int, y: float, nominal: float = 100.0) -> dict
     precio = float(vp_f.sum())
     mac = float((t * vp_f).sum() / precio)
     return {"precio": precio, "macaulay": mac, "modificada": mac / (1 + y)}
+
+
+# ============================================================
+# Semana 13: Politica monetaria y mercados financieros
+# ============================================================
+
+def eventos_tasa(tasa: pd.Series) -> pd.DataFrame:
+    """Decisiones de cambio de una tasa de politica diaria: fecha en que rige la nueva tasa, tasa previa, nueva y cambio en pb."""
+    t = pd.Series(tasa, dtype=float).dropna()
+    cambio = t.diff()
+    fechas = cambio[cambio.abs() > 1e-9].index
+    return pd.DataFrame({"tasa_previa": t.shift(1).loc[fechas],
+                         "tasa_nueva": t.loc[fechas],
+                         "cambio_pb": (cambio.loc[fechas] * 100).round(1)})
+
+
+def reaccion_evento(serie: pd.Series, fechas, despues: int = 0, tipo: str = "nivel") -> pd.Series:
+    """Reaccion de una serie diaria a cada evento.
+
+    Base: ultima observacion anterior a la fecha del evento. Final: la observacion numero `despues`
+    contada desde la primera observacion en la fecha del evento o posterior (0 = primer dia).
+    tipo="nivel" devuelve la diferencia en puntos basicos (serie en %); tipo="retorno", la variacion en %.
+    """
+    s = pd.Series(serie, dtype=float).dropna().sort_index()
+    out = {}
+    for f in pd.to_datetime(list(fechas)):
+        antes, desde = s.loc[:f - pd.Timedelta(days=1)], s.loc[f:]
+        if antes.empty or len(desde) <= despues:
+            out[f] = np.nan
+            continue
+        x0, x1 = antes.iloc[-1], desde.iloc[despues]
+        out[f] = (x1 - x0) * 100 if tipo == "nivel" else (x1 / x0 - 1) * 100
+    return pd.Series(out, name=s.name)
+
+
+def tasa_larga_expectativas(tasas_cortas_esperadas, prima: float = 0.0) -> float:
+    """Tasa larga segun la teoria de expectativas: promedio de las tasas cortas esperadas mas una prima por plazo (misma unidad)."""
+    return float(np.mean(tasas_cortas_esperadas) + prima)
+
+
+def paridad_descubierta(s0: float, i_local: float, i_ext: float, anos: float = 1) -> float:
+    """Tipo de cambio esperado (moneda local por dolar) segun la paridad descubierta: S0 (1 + i)^T / (1 + i*)^T. Tasas en decimales."""
+    return s0 * ((1 + i_local) / (1 + i_ext)) ** anos
+
+
+def duracion_accion(ke: float, g: float) -> float:
+    """Duracion aproximada de una accion con el modelo de Gordon: P0/D1 = 1/(Ke - g). En decimales."""
+    return 1 / (ke - g)
+
+
+def impacto_tasa_gordon(ke: float, g: float, delta_ke: float, delta_g: float = 0.0) -> float:
+    """Variacion porcentual exacta del precio de Gordon cuando Ke cambia en delta_ke (y g en delta_g). En decimales."""
+    return (ke - g) / ((ke + delta_ke) - (g + delta_g)) - 1
+

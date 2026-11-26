@@ -10,6 +10,8 @@ Ejemplo
 """
 from __future__ import annotations
 
+import time
+
 import pandas as pd
 import requests
 
@@ -28,11 +30,15 @@ def get_series(codigo: str, inicio: str, fin: str) -> pd.Series:
     codigo : str
         Código de la serie, p. ej. "PN01207PM". Búscalo en el portal BCRPData.
     inicio, fin : str
-        Periodos en formato "AAAA-M" para series mensuales (p. ej. "2015-1")
-        o "AAAA" para anuales.
+        Periodos en formato "AAAA-M" para series mensuales (p. ej. "2015-1"),
+        "AAAA-MM-DD" para series diarias (p. ej. "2010-01-01") o "AAAA" para anuales.
     """
     url = f"{BASE}/{codigo}/json/{inicio}/{fin}"
-    r = requests.get(url, timeout=30)
+    for intento in range(4):                      # el portal rechaza a veces una consulta aislada (403): se reintenta
+        r = requests.get(url, timeout=60)
+        if r.status_code == 200:
+            break
+        time.sleep(2 * (intento + 1))
     r.raise_for_status()
     data = r.json()
 
@@ -46,9 +52,13 @@ def get_series(codigo: str, inicio: str, fin: str) -> pd.Series:
 
 
 def _parse_periodo(name: str) -> str:
-    """Convierte 'Ene.2020' -> '2020-01-01'; deja pasar otros formatos."""
+    """Convierte 'Ene.2020' -> '2020-01-01' (mensual) y '05.Ene.20' -> '2020-01-05' (diaria); deja pasar otros formatos."""
     partes = name.replace(" ", "").split(".")
     if len(partes) == 2 and partes[0] in _MESES:
         mes, anio = _MESES[partes[0]], partes[1]
         return f"{anio}-{mes:02d}-01"
+    if len(partes) == 3 and partes[1] in _MESES:
+        dia, mes, anio = int(partes[0]), _MESES[partes[1]], int(partes[2])
+        anio = anio + 2000 if anio < 100 else anio
+        return f"{anio}-{mes:02d}-{dia:02d}"
     return name
