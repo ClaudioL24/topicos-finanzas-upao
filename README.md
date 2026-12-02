@@ -68,7 +68,7 @@ pip install -r requirements.txt
 
 **PROMO = 20%·EP1 + 20%·EP2 + 30%·EP + 30%·EF** · Sustitutorio: semana 17 · Reforzamiento: semanas 7 y 14.
 
-La PC2 (informe país) y el TR2 (exposición) son dos evaluaciones independientes sobre un mismo trabajo en grupos de 2, cada una sobre 20 puntos: consigna y rúbrica en [`examenes/pc2_consigna.pdf`](examenes/pc2_consigna.pdf). Las semanas 10, 11 y 12 no tienen tarea semanal. Las prácticas en Python de las semanas 11 y 12 son material de estudio y no se desarrollan en la sesión.
+La PC2 (informe país) y el TR2 (exposición) son dos evaluaciones independientes sobre un mismo trabajo en grupos de 2, cada una sobre 20 puntos: consigna y rúbrica en [`examenes/pc2_consigna.pdf`](examenes/pc2_consigna.pdf). Desde la semana 10 y hasta el final del curso no hay tareas semanales. Las prácticas en Python de las semanas 11 y 12 son material de estudio y no se desarrollan en la sesión.
 
 Calendario 2026-20: clases los miércoles, desde el 02/09/2026. Las tareas semanales se entregan hasta el lunes de la semana siguiente, vía commit en el fork.
 

@@ -10,10 +10,17 @@ Ejemplo
 """
 from __future__ import annotations
 
+import time
+from pathlib import Path
+
 import pandas as pd
 import requests
 
 BASE = "https://estadisticas.bcrp.gob.pe/estadisticas/series/api"
+
+# Respaldo: si BCRPData no responde, get_series busca la serie en estos archivos (una columna por codigo)
+_DATA = Path(__file__).resolve().parent.parent / "data"
+RESPALDOS = [_DATA / "bcrp_respaldo_series_diarias.csv", _DATA / "bcrp_respaldo_series_mensuales.csv"]
 
 # Meses en el formato que devuelve BCRPData (p. ej. "Ene.2020")
 _MESES = {"Ene": 1, "Feb": 2, "Mar": 3, "Abr": 4, "May": 5, "Jun": 6,
@@ -28,13 +35,24 @@ def get_series(codigo: str, inicio: str, fin: str) -> pd.Series:
     codigo : str
         Código de la serie, p. ej. "PN01207PM". Búscalo en el portal BCRPData.
     inicio, fin : str
-        Periodos en formato "AAAA-M" para series mensuales (p. ej. "2015-1")
-        o "AAAA" para anuales.
+        Periodos en formato "AAAA-M" para series mensuales (p. ej. "2015-1"),
+        "AAAA-MM-DD" para series diarias (p. ej. "2010-01-01") o "AAAA" para anuales.
     """
     url = f"{BASE}/{codigo}/json/{inicio}/{fin}"
-    r = requests.get(url, timeout=30)
-    r.raise_for_status()
-    data = r.json()
+    try:
+        for intento in range(4):                  # el portal rechaza a veces una consulta aislada (403): se reintenta
+            r = requests.get(url, timeout=60)
+            if r.status_code == 200:
+                break
+            time.sleep(2 * (intento + 1))
+        r.raise_for_status()
+        data = r.json()
+    except Exception as e:
+        respaldo = _leer_respaldo(codigo, inicio, fin)
+        if respaldo is None:
+            raise
+        print(f"Aviso: BCRPData no respondio para {codigo} ({type(e).__name__}); se usa el respaldo de data/.")
+        return respaldo
 
     periodos = data["periods"]
     nombres = [p["name"] for p in periodos]
@@ -46,9 +64,24 @@ def get_series(codigo: str, inicio: str, fin: str) -> pd.Series:
 
 
 def _parse_periodo(name: str) -> str:
-    """Convierte 'Ene.2020' -> '2020-01-01'; deja pasar otros formatos."""
+    """Convierte 'Ene.2020' -> '2020-01-01' (mensual) y '05.Ene.20' -> '2020-01-05' (diaria); deja pasar otros formatos."""
     partes = name.replace(" ", "").split(".")
     if len(partes) == 2 and partes[0] in _MESES:
         mes, anio = _MESES[partes[0]], partes[1]
         return f"{anio}-{mes:02d}-01"
+    if len(partes) == 3 and partes[1] in _MESES:
+        dia, mes, anio = int(partes[0]), _MESES[partes[1]], int(partes[2])
+        anio = anio + 2000 if anio < 100 else anio
+        return f"{anio}-{mes:02d}-{dia:02d}"
     return name
+
+
+def _leer_respaldo(codigo: str, inicio: str, fin: str):
+    """Lee la serie `codigo` de los CSV de respaldo de data/, si alguno la tiene; si no, devuelve None."""
+    for archivo in RESPALDOS:
+        if not archivo.exists():
+            continue
+        tabla = pd.read_csv(archivo, index_col=0, parse_dates=True)
+        if codigo in tabla.columns:
+            return tabla[codigo].loc[pd.Timestamp(inicio):pd.Timestamp(fin)].dropna().rename(codigo).rename_axis(None)
+    return None

@@ -60,7 +60,7 @@ Rendimientos soberanos, índices y tipo de cambio: Investing.com o Yahoo Finance
 
 ## Exposición
 
-- 10 minutos por grupo, con participación de ambos integrantes, y 5 minutos de preguntas.
+- 10 minutos por grupo como referencia (el tiempo no se califica), con participación de ambos integrantes, y 5 minutos de preguntas.
 - Orden de exposición por sorteo al inicio de la sesión.
 - El docente decide qué integrante responde cada pregunta. Las preguntas pueden referirse a cualquier sección del informe, incluida la que expuso el otro integrante.
 - La sesión cierra con una discusión comparada de las seis fichas.
@@ -80,11 +80,11 @@ La nota del informe es común a los dos integrantes del grupo.
 
 | Criterio | Pts | Logrado | En proceso | En inicio |
 |------------|--|-------------------|-----------------|---------------|
-| Claridad | 6 | Secuencia lógica; cada gráfico o tabla se explica y se cierra con una conclusión (6) | Contenido correcto, pero leído o sin conclusiones (3 a 5) | Desordenada o con errores no corregidos (0 a 2) |
-| Láminas y tiempo | 4 | Láminas sobrias y legibles; 10 minutos con un minuto de tolerancia (4) | Exceso de texto o desvío de 2 a 3 minutos (2 a 3) | Láminas ilegibles o desvío mayor (0 a 1) |
-| Defensa (individual) | 10 | Respuestas precisas y fundamentadas; dominio de todo el trabajo, incluida la parte del otro integrante (10) | Responde su parte con imprecisiones; duda en el resto (5 a 8) | No sustenta lo expuesto (0 a 4) |
+| Claridad | 10 | Secuencia lógica; cada gráfico o tabla se explica y se cierra con una conclusión (10) | Contenido correcto, pero leído o sin conclusiones (5 a 9) | Desordenada o con errores no corregidos (0 a 4) |
+| Láminas | 5 | Láminas sobrias y legibles, con un gráfico o tabla y una conclusión por sección (5) | Exceso de texto o gráficos poco legibles (3 a 4) | Láminas ilegibles o sin relación con el informe (0 a 2) |
+| Defensa (individual) | 5 | Respuestas precisas y fundamentadas; dominio de todo el trabajo, incluida la parte del otro integrante (5) | Responde su parte con imprecisiones; duda en el resto (3 a 4) | No sustenta lo expuesto (0 a 2) |
 
-La nota de la exposición de cada estudiante es la suma de los 10 puntos comunes al grupo y los 10 puntos de su defensa individual.
+La nota de la exposición de cada estudiante es la suma de los 15 puntos comunes al grupo y los 5 puntos de su defensa individual. El tiempo de exposición no se califica.
 
 **Registro de notas.** El informe y la exposición son evaluaciones independientes: la nota del informe se registra como **PC2** y la nota de la exposición como **TR2**, cada una sobre 20 puntos. Según el sílabo, $EP2 = 0.5 \cdot PC2 + 0.5 \cdot TR2$. No hay un trabajo TR2 adicional.
 
