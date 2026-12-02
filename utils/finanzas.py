@@ -675,3 +675,86 @@ def impacto_tasa_gordon(ke: float, g: float, delta_ke: float, delta_g: float = 0
     """Variacion porcentual exacta del precio de Gordon cuando Ke cambia en delta_ke (y g en delta_g). En decimales."""
     return (ke - g) / ((ke + delta_ke) - (g + delta_g)) - 1
 
+
+
+# Fechas de anuncio del FOMC con cambio del rango de la tasa de fondos federales (desde 2015).
+# FRED (serie DFEDTARU) registra el cambio el dia en que rige: en 2015 y 2016 ese dia fue el mismo
+# del anuncio y desde 2017 es el dia habil siguiente. Por eso la fecha del anuncio se toma de este
+# calendario y no se deduce de la serie. Fuente: calendario de reuniones del FOMC (federalreserve.gov).
+ANUNCIOS_FED_CAMBIO = pd.to_datetime([
+    "2015-12-16", "2016-12-14", "2017-03-15", "2017-06-14", "2017-12-13",
+    "2018-03-21", "2018-06-13", "2018-09-26", "2018-12-19",
+    "2019-07-31", "2019-09-18", "2019-10-30", "2020-03-03", "2020-03-15",
+    "2022-03-16", "2022-05-04", "2022-06-15", "2022-07-27", "2022-09-21", "2022-11-02", "2022-12-14",
+    "2023-02-01", "2023-03-22", "2023-05-03", "2023-07-26",
+    "2024-09-18", "2024-11-07", "2024-12-18", "2025-09-17", "2025-10-29", "2025-12-10",
+    "2026-09-16",
+])
+
+
+def fechas_anuncio_fed(fechas_cambio) -> pd.DatetimeIndex:
+    """Fecha del evento para cada cambio de la tasa de la Fed registrado en FRED.
+
+    Usa el calendario ANUNCIOS_FED_CAMBIO: el anuncio es la ultima fecha del calendario
+    en o antes del cambio (a lo sumo 3 dias antes). Si el anuncio cae en fin de semana
+    (domingo 15 de marzo de 2020), el evento es el lunes siguiente, primer dia de mercado.
+    Para un cambio que no este en el calendario se usa el dia habil anterior al cambio.
+    """
+    out = []
+    for f in pd.to_datetime(list(fechas_cambio)):
+        cand = ANUNCIOS_FED_CAMBIO[(ANUNCIOS_FED_CAMBIO <= f) & (ANUNCIOS_FED_CAMBIO >= f - pd.Timedelta(days=3))]
+        a = cand[-1] if len(cand) else f - pd.tseries.offsets.BDay(1)
+        if a.weekday() >= 5:
+            a = a + pd.tseries.offsets.BDay(1)
+        out.append(pd.Timestamp(a))
+    return pd.DatetimeIndex(out, name="anuncio")
+
+
+# ============================================================
+# Semana 14: Riesgo pais, flujos de capital y escenarios
+# ============================================================
+
+def crp_volatilidad_relativa(spread_soberano: float, sigma_acciones: float, sigma_bonos: float) -> float:
+    """Prima por riesgo pais escalada (Damodaran): spread soberano x (sigma de las acciones / sigma de los bonos del pais)."""
+    return spread_soberano * sigma_acciones / sigma_bonos
+
+
+def ke_moneda_local(ke_usd: float, inflacion_local: float, inflacion_usd: float) -> float:
+    """Pasa un costo de capital en dolares a moneda local con la paridad de inflacion (Fisher relativo). En decimales."""
+    return (1 + ke_usd) * (1 + inflacion_local) / (1 + inflacion_usd) - 1
+
+
+def componente_comun(cambio_pais, cambio_region) -> dict:
+    """Regresion del cambio del spread de un pais sobre el de su region: pendiente, R2 y desviacion del componente propio."""
+    x = pd.Series(cambio_region, dtype=float)
+    y = pd.Series(cambio_pais, dtype=float)
+    d = pd.concat([y.rename("y"), x.rename("x")], axis=1).dropna()
+    b, a = np.polyfit(d["x"], d["y"], 1)
+    resid = d["y"] - (a + b * d["x"])
+    return {"pendiente": b, "intercepto": a, "r2": 1 - resid.var() / d["y"].var(),
+            "sigma_propio": resid.std(), "n": len(d)}
+
+
+def valor_esperado_escenarios(valores, probabilidades) -> dict:
+    """Valor esperado, desviacion estandar y rango de una valoracion por escenarios (las probabilidades deben sumar 1)."""
+    v = np.asarray(valores, dtype=float)
+    p = np.asarray(probabilidades, dtype=float)
+    if abs(p.sum() - 1) > 1e-9:
+        raise ValueError("Las probabilidades deben sumar 1.")
+    media = float(p @ v)
+    return {"esperado": media, "desv_est": float(np.sqrt(p @ (v - media) ** 2)),
+            "minimo": float(v.min()), "maximo": float(v.max())}
+
+
+# ============================================================
+# Semana 15: Integracion
+# ============================================================
+
+def crecimiento_implicito(precio: float, d1: float, ke: float) -> float:
+    """Crecimiento perpetuo que justifica el precio con el modelo de Gordon: g = Ke - D1/P0. En decimales."""
+    return ke - d1 / precio
+
+
+def mejora_sharpe(sharpe_activo: float, sharpe_portafolio: float, rho: float) -> bool:
+    """Agregar un poco del activo sube el Sharpe del portafolio si Sharpe_activo > rho x Sharpe_portafolio."""
+    return sharpe_activo > rho * sharpe_portafolio
